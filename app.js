@@ -38,11 +38,11 @@ let qi=0,sc=0,timer=null,tl=0,done=false;const TQ=20;let QD=null;
 function startQuiz(src){QD=src||QD||D;if(!src&&QD.parts===undefined&&QD!==D&&!QD.isPart)QD=D;qi=0;sc=0;document.getElementById('qh').innerHTML=QD===D?`🎯 डेली क्विज़ <small id="qlabel">${esc(D.label)}</small>`:`🎯 क्विज़ <small id="qlabel">${esc(QD.t)}</small>`;drawQ()}
 function ring(f){const C=2*Math.PI*22;return `<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="#fff" stroke="#e2d6bd" stroke-width="5"/><circle id="arcq" cx="27" cy="27" r="22" fill="none" stroke="#a3221b" stroke-width="5" stroke-linecap="round" transform="rotate(-90 27 27)" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-f)}"/><text id="tq" x="27" y="33" text-anchor="middle" font-family="Poppins" font-weight="800" font-size="16">${TQ}</text></svg>`}
 function drawQ(){clearInterval(timer);const box=document.getElementById('qbox'),Q=QD.quiz;
- if(qi>=Q.length){const m=sc==Q.length?'शानदार! पूरे नंबर 🎉':sc>=3?'बहुत बढ़िया! 👏':'थोड़ा और रिवीज़न करें 📖';
+ if(qi>=Q.length){const m=sc==Q.length?'शानदार! पूरे नंबर 🎉':sc>=Q.length*.6?'बहुत बढ़िया! 👏':'थोड़ा और रिवीज़न करें 📖';
   if(!QD.isPart)addStreak();const st={n:getStreak()};
   box.innerHTML=`<div class="res"><div class="m">${m}</div><div class="sc">${sc}/${Q.length}</div><div class="qn">🔥 स्ट्रीक: ${st.n} दिन</div><div class="row"><button class="btn" data-act="again">↻ दोबारा</button><button class="btn r" id="shr">📤 शेयर करें</button></div></div>`;
   document.getElementById('shr').onclick=()=>{const t=`मैंने Salient Study का ${QD.label||QD.t} क्विज़ ${sc}/${Q.length} से पास किया! 🎯 आप भी आज़माएँ 👉 t.me/salientstudy`;if(tg&&tg.openTelegramLink)tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent('https://t.me/salientstudy')+'&text='+encodeURIComponent(t));else if(navigator.share)navigator.share({text:t})};
-  if(sc>=4)confetti();document.getElementById('stk').textContent=st.n;return}
+  if(sc>=Q.length*.8)confetti();document.getElementById('stk').textContent=st.n;return}
  const q=Q[qi];box.innerHTML=`<div class="qtop">${ring(1)}<div><div class="qn">प्रश्न ${qi+1}/${Q.length}</div><div class="qn" style="color:#1d1d1d">⏱ ${TQ} सेकंड</div></div><div class="qs">स्कोर ${sc}</div></div><div class="bar"><i style="width:${qi/Q.length*100}%"></i></div>
  <div class="q">${esc(q.q)}</div>${q.o.map((o,k)=>`<button class="op" data-k="${k}"><i style="background:${COL[k]}">${'ABCD'[k]}</i>${esc(o)}</button>`).join('')}<div class="ex"></div><button class="btn k next">${qi<Q.length-1?'अगला प्रश्न →':'रिज़ल्ट देखें →'}</button>`;
  tl=TQ;done=false;runTimer();
