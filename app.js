@@ -60,14 +60,31 @@ function renderTopics(){document.getElementById('tp').innerHTML='';
  document.getElementById('ser').innerHTML=`<a href="#" data-t="ca"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:#1864ab;border-bottom:2px solid #1d1d1d">📰</div><div>दैनिक करंट अफेयर्स<small>${DAYS.length} दिन • वीडियो • PDF • क्विज़</small></div></a>`+
  TOPICS.map(x=>`<a href="#" data-t="${esc(x.id)}"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:${esc(x.c)};border-bottom:2px solid #1d1d1d">${esc(x.e)}</div><div>${esc(x.t)}<small>${x.parts.length} भाग • ${esc(x.s)}</small></div></a>`).join('')+
  `<a href="#" style="border-style:dashed;opacity:.65" data-act="none"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:48px;border-bottom:2px dashed #1d1d1d">➕</div><div>नए विषय<small>जल्द आ रहे हैं</small></div></a>`;
- document.querySelectorAll('#ser a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();if(a.dataset.t=='ca')return go('arc');openTopic(TOPICS.find(x=>x.id==a.dataset.t))})}
+ if(VIDS.length)document.getElementById('ser').insertAdjacentHTML('afterbegin',`<a href="#" data-t="vids"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:#c92a2a;border-bottom:2px solid #1d1d1d">📺</div><div>सारे वीडियो<small>${VIDS.length} वीडियो • YouTube</small></div></a>`);
+ document.querySelectorAll('#ser a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();if(a.dataset.t=='ca')return go('arc');if(a.dataset.t=='vids')return openVids();openTopic(TOPICS.find(x=>x.id==a.dataset.t))})}
 function openTopic(T){document.getElementById('ser').style.display='none';
  document.getElementById('tp').innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">${esc(T.e)} ${esc(T.t)}</div>`+T.parts.map((p,k)=>`<div class="qbox" style="margin-bottom:14px"><div style="font:700 19px Hind">${esc(p.t)}</div><div class="qn" style="margin:4px 0 10px">${esc(p.s)}</div>
  ${p.yt?`<div class="vid" style="max-height:52vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(p.yt)}?playsinline=1&rel=0" allowfullscreen></iframe></div>`:`<div class="streak" style="margin:0 0 10px">🎬 <div>वीडियो जल्द जुड़ेगा</div></div>`}
  ${(()=>{const hq=Array.isArray(p.quiz)&&p.quiz.length,B=[];if(p.pdf)B.push(`<a class="btn" href="${pdfp(p.pdf)}" target="_blank" rel="noopener" data-act="pdf">📄 नोट्स PDF</a>`);if(p.fs)B.push(`<a class="btn" style="background:#fff3c4" href="${pdfp(p.fs)}" target="_blank" rel="noopener" data-act="pdf">📋 फ़ैक्ट शीट</a>`);if(hq)B.push(`<button class="btn r" data-k="${k}">🎯 क्विज़ (${p.quiz.length})</button>`);if(!B.length)return'';if(B.length==3)B[2]=B[2].replace('class="btn r"','class="btn r" style="grid-column:1/-1"');return `<div class="row"${B.length==1?' style="grid-template-columns:1fr"':''}>${B.join('')}</div>`})()}</div>`).join('');
  document.getElementById('tback').onclick=()=>{hap();renderTopics()};
  document.querySelectorAll('#tp button[data-k]').forEach(b=>b.onclick=()=>{const p=T.parts[+b.dataset.k];p.isPart=1;p.label=T.t+' • '+p.t;window._qsrc=1;startQuiz(p);go('quiz')})}
+let VIDS=[];
 renderTopics();
+/* ===== YouTube से अपने आप वीडियो: videos.json को GitHub रोबोट हर घंटे बनाता है ===== */
+function autoMH(){const T=TOPICS.find(x=>x.id=='mh');if(!T)return;
+ VIDS.slice().reverse().forEach(v=>{const m=v.t.match(/Modern History Part\s*(\d+)/i);if(!m)return;const n=+m[1];if(n<1||n>300)return;
+  const seg=v.t.split('|').map(x=>x.replace(/#\S+/g,'').trim()).filter(x=>x&&!/Modern History Part|Old NCERT/i.test(x));
+  const p=T.parts.find(x=>+((x.t.match(/^भाग\s*(\d+)/)||[])[1])==n);
+  if(p){if(!p.yt)p.yt=v.id}else T.parts.push({t:'भाग '+n+': '+(seg[0]||'Modern History'),s:seg[1]||'',yt:v.id})});
+ const num=x=>+((x.t.match(/^भाग\s*(\d+)/)||[])[1]||999);T.parts.sort((a,b)=>num(a)-num(b))}
+function openVids(){document.getElementById('ser').style.display='none';
+ document.getElementById('tp').innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">📺 सारे वीडियो <small>${VIDS.length}</small></div>`+
+ VIDS.map((v,k)=>`<div class="qbox" style="margin-bottom:12px;padding:12px"><div style="font:700 16px/1.35 Hind">${esc(v.t)}</div><div class="qn" style="margin:4px 0 8px">${esc(v.d)}</div><div id="vv${k}"><button class="btn r" style="width:100%" data-v="${k}">▶️ वीडियो चलाएँ</button></div></div>`).join('');
+ document.getElementById('tback').onclick=()=>{hap();renderTopics()};
+ document.querySelectorAll('#tp button[data-v]').forEach(b=>b.onclick=()=>{hap();const v=VIDS[+b.dataset.v];document.getElementById('vv'+b.dataset.v).innerHTML=`<div class="vid" style="max-height:60vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(v.id)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`})}
+fetch('videos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(v=>{if(!Array.isArray(v))return;
+ VIDS=v.filter(x=>x&&typeof x.id=='string'&&ytid(x.id)&&typeof x.t=='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)).slice(0,300);
+ if(!VIDS.length)return;autoMH();if(!document.getElementById('tp').innerHTML)renderTopics()}).catch(()=>{});
 /* ===== इंस्टॉल (PWA) ===== */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 let dp=null;const ib=document.getElementById('inst');const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
