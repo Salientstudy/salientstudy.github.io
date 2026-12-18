@@ -60,31 +60,92 @@ function renderTopics(){document.getElementById('tp').innerHTML='';
  document.getElementById('ser').innerHTML=`<a href="#" data-t="ca"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:#1864ab;border-bottom:2px solid #1d1d1d">📰</div><div>दैनिक करंट अफेयर्स<small>${DAYS.length} दिन • वीडियो • PDF • क्विज़</small></div></a>`+
  TOPICS.map(x=>`<a href="#" data-t="${esc(x.id)}"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:${esc(x.c)};border-bottom:2px solid #1d1d1d">${esc(x.e)}</div><div>${esc(x.t)}<small>${x.parts.length} भाग • ${esc(x.s)}</small></div></a>`).join('')+
  `<a href="#" style="border-style:dashed;opacity:.65" data-act="none"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:48px;border-bottom:2px dashed #1d1d1d">➕</div><div>नए विषय<small>जल्द आ रहे हैं</small></div></a>`;
- if(VIDS.length)document.getElementById('ser').insertAdjacentHTML('afterbegin',`<a href="#" data-t="vids"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:#c92a2a;border-bottom:2px solid #1d1d1d">📺</div><div>सारे वीडियो<small>${VIDS.length} वीडियो • YouTube</small></div></a>`);
- document.querySelectorAll('#ser a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();if(a.dataset.t=='ca')return go('arc');if(a.dataset.t=='vids')return openVids();openTopic(TOPICS.find(x=>x.id==a.dataset.t))})}
+ document.querySelectorAll('#ser a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();if(a.dataset.t=='ca')return go('arc');openTopic(TOPICS.find(x=>x.id==a.dataset.t))})}
 function openTopic(T){document.getElementById('ser').style.display='none';
  document.getElementById('tp').innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">${esc(T.e)} ${esc(T.t)}</div>`+T.parts.map((p,k)=>`<div class="qbox" style="margin-bottom:14px"><div style="font:700 19px Hind">${esc(p.t)}</div><div class="qn" style="margin:4px 0 10px">${esc(p.s)}</div>
  ${p.yt?`<div class="vid" style="max-height:52vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(p.yt)}?playsinline=1&rel=0" allowfullscreen></iframe></div>`:`<div class="streak" style="margin:0 0 10px">🎬 <div>वीडियो जल्द जुड़ेगा</div></div>`}
  ${(()=>{const hq=Array.isArray(p.quiz)&&p.quiz.length,B=[];if(p.pdf)B.push(`<a class="btn" href="${pdfp(p.pdf)}" target="_blank" rel="noopener" data-act="pdf">📄 नोट्स PDF</a>`);if(p.fs)B.push(`<a class="btn" style="background:#fff3c4" href="${pdfp(p.fs)}" target="_blank" rel="noopener" data-act="pdf">📋 फ़ैक्ट शीट</a>`);if(hq)B.push(`<button class="btn r" data-k="${k}">🎯 क्विज़ (${p.quiz.length})</button>`);if(!B.length)return'';if(B.length==3)B[2]=B[2].replace('class="btn r"','class="btn r" style="grid-column:1/-1"');return `<div class="row"${B.length==1?' style="grid-template-columns:1fr"':''}>${B.join('')}</div>`})()}</div>`).join('');
  document.getElementById('tback').onclick=()=>{hap();renderTopics()};
  document.querySelectorAll('#tp button[data-k]').forEach(b=>b.onclick=()=>{const p=T.parts[+b.dataset.k];p.isPart=1;p.label=T.t+' • '+p.t;window._qsrc=1;startQuiz(p);go('quiz')})}
-let VIDS=[];
+let VIDS={},PLS=[],MHPL=null;
 renderTopics();
-/* ===== YouTube से अपने आप वीडियो: videos.json को GitHub रोबोट हर घंटे बनाता है ===== */
-function autoMH(){const T=TOPICS.find(x=>x.id=='mh');if(!T)return;
- VIDS.slice().reverse().forEach(v=>{const m=v.t.match(/Modern History Part\s*(\d+)/i);if(!m)return;const n=+m[1];if(n<1||n>300)return;
-  const seg=v.t.split('|').map(x=>x.replace(/#\S+/g,'').trim()).filter(x=>x&&!/Modern History Part|Old NCERT/i.test(x));
-  const p=T.parts.find(x=>+((x.t.match(/^भाग\s*(\d+)/)||[])[1])==n);
-  if(p){if(!p.yt)p.yt=v.id}else T.parts.push({t:'भाग '+n+': '+(seg[0]||'Modern History'),s:seg[1]||'',yt:v.id})});
- const num=x=>+((x.t.match(/^भाग\s*(\d+)/)||[])[1]||999);T.parts.sort((a,b)=>num(a)-num(b))}
-function openVids(){document.getElementById('ser').style.display='none';
- document.getElementById('tp').innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">📺 सारे वीडियो <small>${VIDS.length}</small></div>`+
- VIDS.map((v,k)=>`<div class="qbox" style="margin-bottom:12px;padding:12px"><div style="font:700 16px/1.35 Hind">${esc(v.t)}</div><div class="qn" style="margin:4px 0 8px">${esc(v.d)}</div><div id="vv${k}"><button class="btn r" style="width:100%" data-v="${k}">▶️ वीडियो चलाएँ</button></div></div>`).join('');
- document.getElementById('tback').onclick=()=>{hap();renderTopics()};
- document.querySelectorAll('#tp button[data-v]').forEach(b=>b.onclick=()=>{hap();const v=VIDS[+b.dataset.v];document.getElementById('vv'+b.dataset.v).innerHTML=`<div class="vid" style="max-height:60vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(v.id)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`})}
-fetch('videos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(v=>{if(!Array.isArray(v))return;
- VIDS=v.filter(x=>x&&typeof x.id=='string'&&ytid(x.id)&&typeof x.t=='string'&&/^\d{4}-\d\d-\d\d$/.test(x.d)).slice(0,300);
- if(!VIDS.length)return;autoMH();if(!document.getElementById('tp').innerHTML)renderTopics()}).catch(()=>{});
+/* ===== YouTube प्लेलिस्ट: GitHub रोबोट हर घंटे playlists.json, videos.json और thumbs/ बनाता है ===== */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.plc{position:relative;display:block;border:2px solid var(--ink);border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:4px 4px 0 rgba(0,0,0,.15);text-decoration:none;color:#fff}
+.plc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;transition:transform .4s}.plc:active img{transform:scale(1.05)}
+.plc .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;padding-bottom:30%}
+.plc .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(0,0,0,.55) 58%,rgba(0,0,0,.93))}
+.plc .nm{position:absolute;left:10px;right:10px;bottom:10px;font:700 16px/1.2 Hind;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.plc .nm small{display:block;font:600 12px Hind;color:#ffd166;margin-top:3px}
+.plc .bd{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;font:800 11px Poppins;border-radius:20px;padding:3px 9px;backdrop-filter:blur(4px)}
+.plc .pl{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.plc .pl:after{content:"";border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
+.vrow{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:8px;margin-bottom:10px;box-shadow:3px 3px 0 rgba(0,0,0,.1)}
+.vrow .th{position:relative;width:74px;flex:none;aspect-ratio:9/14;border-radius:10px;overflow:hidden;background:linear-gradient(150deg,#a3221b,#1d1d1d)}
+.vrow .th img{width:100%;height:100%;object-fit:cover;display:block}
+.vrow .th i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.vrow .th i:after{content:"";width:0;height:0;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;filter:drop-shadow(0 1px 3px #000);margin-left:4px}
+.vrow b{display:block;font:700 15px/1.35 Hind}.vrow small{font:600 12px Hind;color:var(--mut)}
+.vrow .no{font:800 13px Poppins;color:var(--red)}
+.vplay{margin:-4px 0 12px}
+.nv{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:2px 2px 8px}
+.nv::-webkit-scrollbar{display:none}
+.nv a{flex:none;width:42%;scroll-snap-align:start;position:relative;aspect-ratio:9/14;border-radius:14px;overflow:hidden;border:2px solid var(--ink);background:linear-gradient(150deg,#1864ab,#1d1d1d);color:#fff;text-decoration:none;box-shadow:3px 3px 0 rgba(0,0,0,.12)}
+.nv img{width:100%;height:100%;object-fit:cover;display:block}
+.nv .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.88))}
+.nv b{position:absolute;left:8px;right:8px;bottom:8px;font:700 13px/1.25 Hind;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.nv span{position:absolute;top:7px;left:7px;background:var(--red);font:700 11px Hind;border-radius:6px;padding:1px 7px}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:2px}.dots i{width:6px;height:6px;border-radius:3px;background:#cbbd9f;transition:all .3s}.dots i.on{width:16px;background:var(--red)}
+</style>`);
+const thumbp=v=>ytid(v)?'thumbs/'+v+'.jpg':'';
+const GR=[['#a3221b','#5c0f0a'],['#1864ab','#0b2f55'],['#2b8a3e','#0f3d1b'],['#862e9c','#3b0f47'],['#e8590c','#7a2b02'],['#0b7285','#033a44'],['#5f3dc4','#26145e']];
+const ICON=t=>/map|मैप|mapping/i.test(t)?'🗺️':/river|नदी/i.test(t)?'🏞️':/environment|पर्यावरण/i.test(t)?'🌿':/history|इतिहास/i.test(t)?'📜':/bihar|बिहार/i.test(t)?'🏯':/up |up$|उत्तर प्रदेश|यूपी/i.test(t)?'🏛️':/prelims|booster/i.test(t)?'🎯':/mains|paper/i.test(t)?'📝':/science|साइंस|sure shot/i.test(t)?'🔬':'🎬';
+const vt=v=>(VIDS[v]&&VIDS[v].t)||'वीडियो';
+function fixImgs(root){root.querySelectorAll('img[data-f]').forEach(i=>i.addEventListener('error',()=>i.remove(),{once:true}))}
+function plCard(p,k,mh){const g=GR[(mh?0:k+1)%GR.length],c=p.v[0];
+ return `<a href="#" class="plc" ${mh?'data-t="mh"':`data-pl="${k}"`} style="--g1:${g[0]};--g2:${g[1]}"><div class="ic">${ICON(p.t)}</div>${c?`<img data-f src="${thumbp(c)}" alt="" loading="lazy">`:''}<div class="sh"></div><div class="pl"></div><div class="bd">${p.v.length} वीडियो</div><div class="nm">${esc(mh?'आधुनिक भारत का इतिहास':p.t)}<small>${mh?'वीडियो • नोट्स • फ़ैक्ट शीट • क्विज़':'▶ प्लेलिस्ट देखें'}</small></div></a>`}
+const _rt=renderTopics;
+renderTopics=function(){_rt();const S=document.getElementById('ser'),ca=S.querySelector('a[data-t="ca"]');
+ if(ca&&DAYS[0]){ca.outerHTML=`<a href="#" class="plc" data-t="ca" style="--g1:#1864ab;--g2:#0b2f55"><div class="ic">📰</div><img data-f src="${imgp(DAYS[0].thumb)}" alt=""><div class="sh"></div><div class="bd">${DAYS.length} दिन</div><div class="nm">दैनिक करंट अफेयर्स<small>वीडियो • PDF • क्विज़</small></div></a>`;fixImgs(S);
+  S.querySelector('a[data-t="ca"]').onclick=e=>{e.preventDefault();hap();go('arc')}}
+ if(!PLS.length&&!MHPL)return;
+ S.querySelectorAll('a[data-act="none"]').forEach(a=>a.remove());
+ if(MHPL){const m=S.querySelector('a[data-t="mh"]');if(m)m.outerHTML=plCard(MHPL,0,1)}
+ S.insertAdjacentHTML('beforeend',PLS.map((p,k)=>plCard(p,k)).join(''));fixImgs(S);
+ S.querySelectorAll('a[data-t="mh"]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openTopic(TOPICS.find(x=>x.id=='mh'))});
+ S.querySelectorAll('a[data-pl]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openPl(+a.dataset.pl)})};
+function openPl(k,play){const p=PLS[k];if(!p)return;go('ser');document.getElementById('ser').style.display='none';
+ const T=document.getElementById('tp');
+ T.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">${ICON(p.t)} ${esc(p.t)} <small>${p.v.length} वीडियो</small></div>`+
+ p.v.map((v,i)=>`<div class="vrow" data-v="${esc(v)}"><div class="th"><img data-f src="${thumbp(v)}" alt="" loading="lazy"><i></i></div><div style="flex:1"><span class="no">${String(i+1).padStart(2,'0')}</span><b>${esc(vt(v))}</b><small>▶ टैप करके देखें</small></div></div><div class="vplay" id="vp_${esc(v)}"></div>`).join('');
+ fixImgs(T);document.getElementById('tback').onclick=()=>{hap();renderTopics()};
+ T.querySelectorAll('.vrow').forEach(r=>r.onclick=()=>playIn(r.dataset.v));if(play)playIn(play,1)}
+function playIn(v,scroll){if(!ytid(v))return;hap();document.querySelectorAll('.vplay').forEach(x=>x.innerHTML='');const b=document.getElementById('vp_'+v);if(!b)return;
+ b.innerHTML=`<div class="vid" style="max-height:62vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(v)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>`;
+ if(scroll)setTimeout(()=>b.scrollIntoView({behavior:'smooth',block:'center'}),80)}
+/* होम पर "नए वीडियो": प्लेलिस्ट के सबसे नए वीडियो, अपने आप खिसकते हैं */
+let nvT=null;
+function homeNew(){const all=[];PLS.concat(MHPL?[MHPL]:[]).forEach(p=>{const k=PLS.indexOf(p);p.v.forEach((v,i)=>{if(!all.some(x=>x.v==v))all.push({v,k,mh:p===MHPL,d:(VIDS[v]&&VIDS[v].d)||'',i,pt:p.t})})});
+ if(!all.length)return;all.sort((a,b)=>b.d.localeCompare(a.d)||a.i-b.i);const L=all.slice(0,8);
+ let box=document.getElementById('newv');if(!box){document.querySelector('#v-home .streak').insertAdjacentHTML('beforebegin','<div id="newv"></div>');box=document.getElementById('newv')}
+ box.innerHTML=`<div class="h">🆕 नए वीडियो <small>प्लेलिस्ट से</small></div><div class="nv">${L.map((x,j)=>`<a href="#" data-j="${j}"><img data-f src="${thumbp(x.v)}" alt="" loading="lazy"><div class="sh"></div><span>${esc(x.mh?'आधुनिक भारत':x.pt)}</span><b>${esc(vt(x.v))}</b></a>`).join('')}</div><div class="dots">${L.map((_,j)=>`<i class="${j?'':'on'}"></i>`).join('')}</div>`;
+ fixImgs(box);const S=box.querySelector('.nv'),D=box.querySelectorAll('.dots i');
+ box.querySelectorAll('.nv a').forEach(a=>a.onclick=e=>{e.preventDefault();const x=L[+a.dataset.j];if(x.mh){go('ser');openTopic(TOPICS.find(t=>t.id=='mh'))}else openPl(x.k,x.v)});
+ const at=()=>Math.round(S.scrollLeft/(S.firstElementChild.offsetWidth+10));
+ S.addEventListener('scroll',()=>{const n=at();D.forEach((d,j)=>d.classList.toggle('on',j==n))},{passive:true});
+ clearInterval(nvT);if(L.length>2)nvT=setInterval(()=>{if(document.hidden||!document.getElementById('v-home').classList.contains('on'))return;const n=at()+1,w=S.firstElementChild.offsetWidth+10;S.scrollTo({left:n*w>=S.scrollWidth-S.clientWidth+5?0:n*w,behavior:'smooth'})},3500)}
+function mergeMH(p){const T=TOPICS.find(x=>x.id=='mh');if(!T)return;const num=x=>+((x.t.match(/^भाग\s*(\d+)/)||[])[1]||999);
+ p.v.forEach((v,i)=>{const t=vt(v),m=t.match(/(?:Modern History\s*)?Part\s*(\d+)/i),n=m?+m[1]:i+1;if(T.parts.some(x=>x.yt==v))return;
+  const seg=t.split('|').map(x=>x.replace(/#\S+/g,'').trim()).filter(x=>x&&!/Part\s*\d|Old NCERT/i.test(x));
+  const q=T.parts.find(x=>num(x)==n);if(q){if(!q.yt)q.yt=v}else T.parts.push({t:'भाग '+n+': '+(seg[0]||'Modern History'),s:seg[1]||'',yt:v})});
+ T.parts.sort((a,b)=>num(a)-num(b))}
+const getJ=f=>fetch(f,{cache:'no-cache'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+Promise.all([getJ('videos.json'),getJ('playlists.json')]).then(([v,p])=>{
+ if(Array.isArray(v))v.forEach(x=>{if(x&&ytid(String(x.id))&&typeof x.t=='string')VIDS[x.id]={t:x.t,d:/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:''}});
+ if(!Array.isArray(p))return;
+ p.forEach(x=>{if(!x||typeof x.t!='string'||!Array.isArray(x.v))return;const v=x.v.filter(y=>typeof y=='string'&&ytid(y));if(!v.length)return;const q={t:x.t.slice(0,80),v};
+  if(/current affairs|करंट|समाचार/i.test(q.t))return;if(/modern history|आधुनिक/i.test(q.t)){MHPL=q;mergeMH(q)}else PLS.push(q)});
+ if(!PLS.length&&!MHPL)return;if(!document.getElementById('tp').innerHTML)renderTopics();homeNew()});
 /* ===== इंस्टॉल (PWA) ===== */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 let dp=null;const ib=document.getElementById('inst');const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
