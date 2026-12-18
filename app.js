@@ -71,15 +71,16 @@ let VIDS={},PLS=[],MHPL=null;
 renderTopics();
 /* ===== YouTube प्लेलिस्ट: GitHub रोबोट हर घंटे playlists.json, videos.json और thumbs/ बनाता है ===== */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.plc{position:relative;display:block;border:2px solid var(--ink);border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:4px 4px 0 rgba(0,0,0,.15);text-decoration:none;color:#fff}
-.plc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;transition:transform .4s}.plc:active img{transform:scale(1.05)}
-.plc .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;padding-bottom:30%}
-.plc .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(0,0,0,.55) 58%,rgba(0,0,0,.93))}
-.plc .nm{position:absolute;left:10px;right:10px;bottom:10px;font:700 16px/1.2 Hind;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-.plc .nm small{display:block;font:600 12px Hind;color:#ffd166;margin-top:3px}
-.plc .bd{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;font:800 11px Poppins;border-radius:20px;padding:3px 9px;backdrop-filter:blur(4px)}
-.plc .pl{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
-.plc .pl:after{content:"";border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
+#ser .plc{position:relative;display:block;border:2px solid var(--ink);border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:4px 4px 0 rgba(0,0,0,.15);text-decoration:none;color:#fff}
+#ser .plc div{padding:0;font:inherit}
+#ser .plc img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;border:0;transition:transform .4s}#ser .plc:active img{transform:scale(1.05)}
+#ser .plc .ic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;padding-bottom:30%}
+#ser .plc .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 28%,rgba(0,0,0,.55) 58%,rgba(0,0,0,.93))}
+#ser .plc .nm{position:absolute;left:10px;right:10px;bottom:10px;font:700 16px/1.2 Hind;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#ser .plc .nm small{display:block;font:600 12px Hind;color:#ffd166;margin-top:3px;padding:0}
+#ser .plc .bd{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);color:#fff;font:800 11px Poppins;border-radius:20px;padding:3px 9px;backdrop-filter:blur(4px)}
+#ser .plc .pl{position:absolute;top:8px;left:8px;width:30px;height:30px;border-radius:50%;background:var(--red);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+#ser .plc .pl:after{content:"";border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
 .vrow{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:8px;margin-bottom:10px;box-shadow:3px 3px 0 rgba(0,0,0,.1)}
 .vrow .th{position:relative;width:74px;flex:none;aspect-ratio:9/14;border-radius:10px;overflow:hidden;background:linear-gradient(150deg,#a3221b,#1d1d1d)}
 .vrow .th img{width:100%;height:100%;object-fit:cover;display:block}
@@ -100,7 +101,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const thumbp=v=>ytid(v)?'thumbs/'+v+'.jpg':'';
 const GR=[['#a3221b','#5c0f0a'],['#1864ab','#0b2f55'],['#2b8a3e','#0f3d1b'],['#862e9c','#3b0f47'],['#e8590c','#7a2b02'],['#0b7285','#033a44'],['#5f3dc4','#26145e']];
 const ICON=t=>/map|मैप|mapping/i.test(t)?'🗺️':/river|नदी/i.test(t)?'🏞️':/environment|पर्यावरण/i.test(t)?'🌿':/history|इतिहास/i.test(t)?'📜':/bihar|बिहार/i.test(t)?'🏯':/up |up$|उत्तर प्रदेश|यूपी/i.test(t)?'🏛️':/prelims|booster/i.test(t)?'🎯':/mains|paper/i.test(t)?'📝':/science|साइंस|sure shot/i.test(t)?'🔬':'🎬';
-const vt=v=>(VIDS[v]&&VIDS[v].t)||'वीडियो';
+const vt=v=>((VIDS[v]&&VIDS[v].t)||'वीडियो').replace(/#\S+/g,'').trim();
 function fixImgs(root){root.querySelectorAll('img[data-f]').forEach(i=>i.addEventListener('error',()=>i.remove(),{once:true}))}
 function plCard(p,k,mh){const g=GR[(mh?0:k+1)%GR.length],c=p.v[0];
  return `<a href="#" class="plc" ${mh?'data-t="mh"':`data-pl="${k}"`} style="--g1:${g[0]};--g2:${g[1]}"><div class="ic">${ICON(p.t)}</div>${c?`<img data-f src="${thumbp(c)}" alt="" loading="lazy">`:''}<div class="sh"></div><div class="pl"></div><div class="bd">${p.v.length} वीडियो</div><div class="nm">${esc(mh?'आधुनिक भारत का इतिहास':p.t)}<small>${mh?'वीडियो • नोट्स • फ़ैक्ट शीट • क्विज़':'▶ प्लेलिस्ट देखें'}</small></div></a>`}
