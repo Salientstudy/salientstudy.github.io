@@ -1,6 +1,6 @@
 name: YouTube auto-update
-# हर घंटे Salient Study YouTube चैनल की सार्वजनिक सूची पढ़कर videos.json बनाता है।
-# कोई पासवर्ड या key नहीं लगती। बदलाव हो तभी commit होता है।
+# हर घंटे Salient Study YouTube चैनल की सार्वजनिक प्लेलिस्ट पढ़कर
+# playlists.json, videos.json और thumbs/ (फ़ोटो) बनाता है। कोई पासवर्ड या key नहीं लगती।
 on:
   schedule:
     - cron: "17 * * * *"
@@ -13,41 +13,108 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch channel feed
+      - name: Install Pillow
+        run: pip install --quiet pillow
+      - name: Read playlists
         run: |
           python3 - <<'PY'
-          import json, re, urllib.request, xml.etree.ElementTree as ET
+          import os, io, json, re, html, urllib.request, urllib.parse, xml.etree.ElementTree as ET
           CH = "UCHUHVH88lJhCl8kojwqx0aw"
-          url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + CH
-          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-          xml = urllib.request.urlopen(req, timeout=30).read()
-          ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
-          new = []
-          for e in ET.fromstring(xml).findall("a:entry", ns):
-              vid = (e.findtext("yt:videoId", "", ns) or "").strip()
-              title = re.sub(r"[\x00-\x1f<>]", "", (e.findtext("a:title", "", ns) or "")).strip()[:150]
-              date = (e.findtext("a:published", "", ns) or "")[:10]
-              if re.fullmatch(r"[\w-]{11}", vid) and re.fullmatch(r"\d{4}-\d\d-\d\d", date):
-                  new.append({"id": vid, "t": title, "d": date})
-          if not new:
-              raise SystemExit("feed खाली मिला, कुछ नहीं बदला")
+          HANDLE = "@salientstudy"
+          UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36", "Accept-Language": "en-US,en;q=0.9"}
+          def get(url):
+              return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read().decode("utf-8", "replace")
+          def load(f, d):
+              try:
+                  v = json.load(open(f, encoding="utf-8"))
+                  return v if isinstance(v, type(d)) else d
+              except Exception:
+                  return d
+          clean = lambda s: re.sub(r"[\x00-\x1f<>]", "", html.unescape(s or "")).strip()[:150]
+          OKID = re.compile(r"[\w-]{11}")
+          vids = {v["id"]: v for v in load("videos.json", []) if isinstance(v, dict) and OKID.fullmatch(str(v.get("id", "")))}
+          log = []
+          # 1) चैनल के नए वीडियो (नाम + तारीख)
           try:
-              old = json.load(open("videos.json", encoding="utf-8"))
-              old = old if isinstance(old, list) else []
-          except Exception:
-              old = []
-          seen = {v["id"] for v in new}
-          allv = new + [v for v in old if isinstance(v, dict) and v.get("id") not in seen]
-          allv.sort(key=lambda v: v.get("d", ""), reverse=True)
-          json.dump(allv[:300], open("videos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-          print(len(new), "feed में,", len(allv[:300]), "कुल")
+              ns = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
+              for e in ET.fromstring(get("https://www.youtube.com/feeds/videos.xml?channel_id=" + CH)).findall("a:entry", ns):
+                  i = (e.findtext("yt:videoId", "", ns) or "").strip(); d = (e.findtext("a:published", "", ns) or "")[:10]
+                  if OKID.fullmatch(i) and re.fullmatch(r"\d{4}-\d\d-\d\d", d):
+                      vids[i] = {"id": i, "t": clean(e.findtext("a:title", "", ns)), "d": d}
+          except Exception as x:
+              log.append("feed: " + str(x)[:120])
+          def oembed(i):
+              j = json.loads(get("https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote("https://www.youtube.com/watch?v=" + i)))
+              return clean(j.get("title")), str(j.get("author_url", ""))
+          # 2) चैनल की सारी प्लेलिस्ट
+          old_pl = {p["id"]: p for p in load("playlists.json", []) if isinstance(p, dict) and "id" in p}
+          ids = []
+          try:
+              page = get("https://www.youtube.com/" + HANDLE + "/playlists")
+              for m in re.finditer(r'(?:list=|"playlistId":"|"contentId":")(PL[0-9A-Za-z_-]{10,40})', page):
+                  if m.group(1) not in ids: ids.append(m.group(1))
+          except Exception as x:
+              log.append("playlists page: " + str(x)[:120])
+          out = []
+          for pid in ids[:60]:
+              try:
+                  pg = get("https://www.youtube.com/playlist?list=" + pid)
+                  m = re.search(r'<meta property="og:title" content="([^"]*)"', pg) or re.search(r"<title>(.*?)(?: - YouTube)?</title>", pg)
+                  title = clean(m.group(1)) if m else ""
+                  order = []
+                  for v in re.findall(r'"videoId":"([\w-]{11})"', pg):
+                      if v not in order: order.append(v)
+                  keep = []
+                  for v in order:
+                      if v not in vids or not vids[v].get("own"):
+                          try:
+                              t, au = oembed(v)
+                              if HANDLE.lower() not in au.lower() and CH not in au: continue
+                              vids[v] = {**vids.get(v, {"id": v, "d": ""}), "t": vids.get(v, {}).get("t") or t, "own": 1}
+                          except Exception:
+                              if v not in vids: continue
+                      keep.append(v)
+                  if title and keep:
+                      out.append({"id": pid, "t": title, "v": keep[:300]})
+                  elif pid in old_pl:
+                      out.append(old_pl[pid])
+              except Exception as x:
+                  log.append(pid + ": " + str(x)[:120])
+                  if pid in old_pl: out.append(old_pl[pid])
+          if not ids:
+              out = list(old_pl.values())
+          # 3) हर प्लेलिस्ट के वीडियो की फ़ोटो (thumbs/ID.jpg), काली पट्टियाँ काटकर
+          def thumb(v):
+              f = "thumbs/" + v + ".jpg"
+              if os.path.exists(f): return
+              from PIL import Image, ImageOps
+              for q in ("hqdefault", "mqdefault"):
+                  try:
+                      raw = urllib.request.urlopen(urllib.request.Request("https://i.ytimg.com/vi/" + v + "/" + q + ".jpg", headers=UA), timeout=30).read()
+                      im = Image.open(io.BytesIO(raw)).convert("RGB")
+                      box = ImageOps.grayscale(im).point(lambda p: 255 if p > 28 else 0).getbbox()
+                      if box and (box[2] - box[0]) > 40 and (box[3] - box[1]) > 40: im = im.crop(box)
+                      im.thumbnail((360, 640))
+                      os.makedirs("thumbs", exist_ok=True); im.save(f, "JPEG", quality=80, optimize=True); return
+                  except Exception as x:
+                      err = str(x)[:80]
+              log.append("thumb " + v + ": " + err)
+          for p in out:
+              for v in p["v"][:300]:
+                  thumb(v)
+          allv = sorted(vids.values(), key=lambda v: v.get("d", ""), reverse=True)[:600]
+          json.dump(allv, open("videos.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+          json.dump(out, open("playlists.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+          json.dump({"errors": log, "playlists": len(out)}, open("robot_log.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+          print(len(out), "playlists,", len(allv), "videos", log)
           PY
       - name: Commit if changed
         run: |
           git config user.name "salient-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add videos.json
-          git diff --cached --quiet || (git commit -m "YouTube videos auto-update" && git push)
+          git add videos.json playlists.json robot_log.json
+          [ -d thumbs ] && git add thumbs
+          git diff --cached --quiet || (git commit -m "YouTube playlists auto-update" && git push)
