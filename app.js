@@ -234,13 +234,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #tov .rs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}#tov .rs div{background:var(--card);border:2px solid var(--ink);border-radius:12px;text-align:center;padding:8px;font:800 20px Poppins}#tov .rs small{display:block;font:600 12px Hind}
 #tov .tex{font:600 14px/1.45 Hind;color:var(--mut);margin-top:8px}
 </style>`);
-const TS=()=>(typeof TESTS!='undefined'&&Array.isArray(TESTS))?TESTS.filter(t=>t&&/^[\w-]+$/.test(t.id)):[];
+const TPV=[];const TS=()=>((typeof TESTS!='undefined'&&Array.isArray(TESTS))?TESTS.filter(t=>t&&/^[\w-]+$/.test(t.id)):[]).concat(TPV);
 const tget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},tset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const tname=()=>String(tget('t_name','')).replace(/[<>"'`&]/g,'').trim().slice(0,30);
 const st=T=>new Date(T.start).getTime();
-const fmtD=T=>{const d=new Date(st(T)+19800000),h=d.getUTCHours();return HW[d.getUTCDay()]+', '+d.getUTCDate()+' '+HM[d.getUTCMonth()]+' • '+(h%12||12)+':'+String(d.getUTCMinutes()).padStart(2,'0')+(h<12?' AM':' PM')};
+const fmtD=T=>{if(T.pv)return 'प्रीव्यू • अभी';const d=new Date(st(T)+19800000),h=d.getUTCHours();return HW[d.getUTCDay()]+', '+d.getUTCDate()+' '+HM[d.getUTCMonth()]+' • '+(h%12||12)+':'+String(d.getUTCMinutes()).padStart(2,'0')+(h<12?' AM':' PM')};
 let tcdT=null;
-function homeTests(){const L=TS();let b=document.getElementById('htest');if(!L.length){if(b)b.remove();return}
+function homeTests(){const L=TS().filter(t=>!t.pv);let b=document.getElementById('htest');if(!L.length){if(b)b.remove();return}
  if(!b){document.querySelector('#v-home .row').insertAdjacentHTML('afterend','<div id="htest"></div>');b=document.getElementById('htest')}
  const draw=()=>{const now=Date.now();b.innerHTML=L.map(T=>{const ms=st(T)-now,done=tget('t_res_'+T.id,null);let mid;
   if(ms>0){const s=Math.floor(ms/1000),D2=Math.floor(s/86400),H=Math.floor(s%86400/3600),M=Math.floor(s%3600/60),S=s%60;
@@ -295,20 +295,22 @@ function tResult(T,res){const bx=tShell(T.t);tT={T};const pct=Math.round(res.ok/
  T.q.map((q,i)=>{const u=res.ans[i];return `<div class="tq" style="margin-bottom:10px;font-size:16px">${i+1}. ${esc(q.q)}${q.o.map((o,k)=>`<div class="to ${k===q.a?'ok':u===k?'no':''}" style="margin-top:6px">${'ABCD'[k]}. ${esc(o)}${k===q.a?' ✔':u===k?' ✘':''}</div>`).join('')}${u==null?'<div class="tex">⚪ आपने यह प्रश्न छोड़ा</div>':''}${q.e?`<div class="tex">💡 ${esc(q.e)}</div>`:''}</div>`}).join('')}
 function tDeep(){let id='';try{id=new URLSearchParams(location.search).get('test')||''}catch(e){}
  if(!id){try{const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param;if(sp&&/^test-/.test(sp))id=sp.slice(5)}catch(e){}}
+ let pv='';try{pv=new URLSearchParams(location.search).get('pv')||''}catch(e){}
+ if(id&&pv==='ss'&&/^[\w-]+$/.test(id)){const T=TS().find(t=>t.id==id);if(T){const P=Object.assign({},T,{id:T.id+'_pv',pv:1,start:'2000-01-01T00:00:00+05:30',t:T.t+' • प्रीव्यू'});TPV.push(P);try{localStorage.removeItem('t_res_'+P.id);localStorage.removeItem('t_run_'+P.id)}catch(e){}return openTest(P.id)}}
  if(id&&/^[\w-]+$/.test(id)&&TS().some(t=>t.id==id))openTest(id)}
 homeTests();tDeep();
 /* ===== टेस्ट सेक्शन: फ़ोल्डर (जैसे करंट अफेयर्स टेस्ट) → टेस्ट =====
    data फ़ाइल में: const TEST_FOLDERS=[{id:'ca', t:'करंट अफेयर्स टेस्ट', s:'विवरण', e:'📰'}]; हर टेस्ट में folder:'ca' */
 const TF=()=>{const F=(typeof TEST_FOLDERS!='undefined'&&Array.isArray(TEST_FOLDERS))?TEST_FOLDERS.filter(f=>f&&/^[\w-]+$/.test(f.id)):[];return F.length?F:[{id:'ca',t:'करंट अफेयर्स टेस्ट',s:'हर महीने का करंट अफेयर्स टेस्ट',e:'📰'}]};
 const tStatus=T=>{const res=tget('t_res_'+T.id,null);if(res)return `✅ आपका स्कोर ${res.sc}/${res.tot}`;if(Date.now()<st(T))return '📢 '+fmtD(T);if(!T.q||!T.q.length)return '⏳ प्रश्न जल्द';return `🔴 LIVE • ${T.q.length} प्रश्न • ${T.mins} मिनट`};
-function testSecCard(){const n=TS().length;return `<a href="#" class="crs" id="tsec" style="--g1:#e8590c;--g2:#7a2b02"><div class="em">🏆</div><div class="in"><span class="tag">टेस्ट सेक्शन</span><h3>टेस्ट</h3><p>नाम डालकर टेस्ट दें • स्कोर + व्याख्या</p><div class="cnt">${TF().map(f=>`<span>${esc(f.e||'📁')} ${esc(f.t)}</span>`).join('')}<span>📝 ${n} टेस्ट</span></div></div></a>`}
+function testSecCard(){const n=TS().filter(t=>!t.pv).length;return `<a href="#" class="crs" id="tsec" style="--g1:#e8590c;--g2:#7a2b02"><div class="em">🏆</div><div class="in"><span class="tag">🔴 LIVE टेस्ट</span><h3>टेस्ट सीरीज़</h3><p>नाम डालकर टेस्ट दें • स्कोर + व्याख्या</p><div class="cnt">${TF().map(f=>`<span>${esc(f.e||'📁')} ${esc(f.t)}</span>`).join('')}<span>📝 ${n} टेस्ट</span></div></div></a>`}
 function openTestSec(fid){go('ser');document.getElementById('ser').style.display='none';const sc=document.getElementById('scourse');if(sc)sc.innerHTML='';
  const el=document.getElementById('tp'),F=TF();
- if(!fid){el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">🏆 टेस्ट <small>फ़ोल्डर चुनें</small></div>`+
-  F.map(f=>{const L=TS().filter(t=>(t.folder||'ca')==f.id);return `<a href="#" class="vrow" style="text-decoration:none;color:inherit" data-tf="${esc(f.id)}"><div class="th" style="width:64px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(150deg,#e8590c,#7a2b02)">${esc(f.e||'📁')}</div><div style="flex:1"><b>${esc(f.t)}</b><small>${esc(f.s||'')} • ${L.length} टेस्ट</small></div><span style="font-size:22px">›</span></a>`}).join('');
+ if(!fid){el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">🏆 टेस्ट सीरीज़ <small>फ़ोल्डर चुनें</small></div>`+
+  F.map(f=>{const L=TS().filter(t=>!t.pv&&(t.folder||'ca')==f.id);return `<a href="#" class="vrow" style="text-decoration:none;color:inherit" data-tf="${esc(f.id)}"><div class="th" style="width:64px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(150deg,#e8590c,#7a2b02)">${esc(f.e||'📁')}</div><div style="flex:1"><b>${esc(f.t)}</b><small>${esc(f.s||'')} • ${L.length} टेस्ट</small></div><span style="font-size:22px">›</span></a>`}).join('');
   el.querySelectorAll('[data-tf]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openTestSec(a.dataset.tf)});document.getElementById('tback').onclick=()=>{hap();renderTopics()};return}
- const f=F.find(x=>x.id==fid)||F[0],L=TS().filter(t=>(t.folder||'ca')==f.id).sort((a,b)=>st(b)-st(a));
- el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← टेस्ट</button><div class="h">${esc(f.e||'📁')} ${esc(f.t)} <small>${L.length} टेस्ट</small></div>`+
+ const f=F.find(x=>x.id==fid)||F[0],L=TS().filter(t=>!t.pv&&(t.folder||'ca')==f.id).sort((a,b)=>st(b)-st(a));
+ el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← टेस्ट सीरीज़</button><div class="h">${esc(f.e||'📁')} ${esc(f.t)} <small>${L.length} टेस्ट</small></div>`+
   (L.map(T=>`<a href="#" class="vrow" style="text-decoration:none;color:inherit" data-tid="${esc(T.id)}"><div class="th" style="width:64px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:30px;background:linear-gradient(150deg,#a3221b,#1d1d1d)">🏆</div><div style="flex:1"><b>${esc(T.t)}</b><small>${tStatus(T)}</small></div><span style="font-size:22px">›</span></a>`).join('')||'<div class="cempty">📝 पहला टेस्ट जल्द आ रहा है</div>');
  el.querySelectorAll('[data-tid]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openTest(a.dataset.tid)});document.getElementById('tback').onclick=()=>{hap();openTestSec()}}
 const _rt3=renderTopics;
