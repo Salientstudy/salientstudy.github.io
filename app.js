@@ -7,7 +7,7 @@ let D=DAYS[0];
 const esc=x=>String(x).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');
 const ytid=x=>/^[\w-]{11}$/.test(x)?x:'';
 const pdfp=x=>/^pdf\/[\w-]+\.pdf$/.test(x)?x:'#';
-const imgp=x=>/^[\w-]+\.(jpg|png)$/.test(x)?x:'logo.png';
+const imgp=x=>/^[\w-]+\.(jpg|png)$/.test(x)||/^thumbs\/[\w-]{11}\.jpg$/.test(x)?x:'logo.png';
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act;
  if(k=='dayquiz'){window._qsrc=1;startQuiz(D);go('quiz')}else if(k=='again')startQuiz(QD);else if(k=='pdf')openPdf(e,a);else if(k=='none')e.preventDefault()});
 const inTG=!!(tg&&tg.initData),isMob=/android|iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
@@ -145,8 +145,22 @@ Promise.all([getJ('videos.json'),getJ('playlists.json')]).then(([v,p])=>{
  if(Array.isArray(v))v.forEach(x=>{if(x&&ytid(String(x.id))&&typeof x.t=='string')VIDS[x.id]={t:x.t,d:/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:''}});
  if(!Array.isArray(p))return;
  p.forEach(x=>{if(!x||typeof x.t!='string'||!Array.isArray(x.v))return;const v=x.v.filter(y=>typeof y=='string'&&ytid(y));if(!v.length)return;const q={t:x.t.slice(0,80),v};
-  if(/current affairs|करंट|समाचार/i.test(q.t))return;const cr=COURSES().find(T=>(T.match&&new RegExp(T.match,'i').test(q.t)));if(cr){mergeCourse(cr,q);return}if(/modern history|आधुनिक/i.test(q.t)){MHPL=q;mergeMH(q)}else PLS.push(q)});
- homeCourses();if(!PLS.length&&!MHPL)return;if(!document.getElementById('tp').innerHTML)renderTopics();homeNew()});
+  if(/current affairs|करंट|समाचार/i.test(q.t)){autoDays(q);return}const cr=COURSES().find(T=>(T.match&&new RegExp(T.match,'i').test(q.t)));if(cr){mergeCourse(cr,q);return}if(/modern history|आधुनिक/i.test(q.t)){MHPL=q;mergeMH(q)}else PLS.push(q)});
+ if(AUTOADD){const was=D;DAYS.sort((a,b)=>b.id.localeCompare(a.id));if(was===OLD0)D=DAYS[0];renderDay()}homeCourses();if(!PLS.length&&!MHPL)return;if(!document.getElementById('tp').innerHTML)renderTopics();homeNew()});
+/* ===== करंट अफेयर्स का नया वीडियो YouTube प्लेलिस्ट से अपने आप होम पर (PDF/क्विज़ बाद में data फ़ाइल से) ===== */
+const HM=['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'],HW=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+let AUTOADD=0;const OLD0=DAYS[0];
+function autoDays(q){const have=new Set(DAYS.map(d=>d.yt)),dates=new Set(DAYS.map(d=>d.id)),top=DAYS.map(d=>d.id).sort().pop()||'';
+ q.v.map(v=>({v,d:(VIDS[v]&&VIDS[v].d)||''})).filter(x=>x.d&&x.d>top&&!have.has(x.v)).sort((a,b)=>b.d.localeCompare(a.d)).forEach(x=>{
+  if(dates.has(x.d))return;dates.add(x.d);const [y,m,dd]=x.d.split('-').map(Number),dt=new Date(y,m-1,dd);
+  DAYS.push({auto:1,id:x.d,label:dd+' '+HM[m-1]+' '+y,wd:HW[dt.getDay()],yt:x.v,thumb:'thumbs/'+x.v+'.jpg',pdf:'',news:[],quiz:[]});AUTOADD=1})}
+const _rd=renderDay;
+renderDay=function(){_rd();const row=document.querySelector('#v-home .row');let n=document.getElementById('autonote');
+ if(D.auto){row.style.display='none';if(!n){row.insertAdjacentHTML('afterend','<div id="autonote" class="streak" style="margin-top:12px">⏳ <div>आज की <b>PDF</b> और <b>10 प्रश्नों का क्विज़</b> जल्द जुड़ेंगे<br><small style="font-weight:600;color:#6b5a45">तब तक वीडियो देखें • पिछले दिनों के क्विज़ ऊपर तारीख चुनकर दें</small></div></div>')}
+  document.getElementById('ncount').textContent='';document.getElementById('news').innerHTML='<div><b>⏳</b><span>आज की खबरों की सूची जल्द जुड़ेगी</span></div>'}
+ else{row.style.display='';if(n)n.remove()}}
+const _go=go;
+go=function(v){if((v=='quiz'||v=='pdf')&&D&&D.auto){const r=DAYS.find(d=>!d.auto);if(r){D=r;renderDay()}}return _go(v)};
 /* ===== कोर्स (जैसे RO/ARO मेन्स 2026): सिलेबस • वीडियो • उत्तर लेखन PDF =====
    data फ़ाइल के TOPICS में {id, type:'course', t, s, e, c, syllabus:'pdf/…pdf', parts:[{t, yt, pdf}]}
    YouTube पर उसी नाम (या RO MAINS) की प्लेलिस्ट हो तो उसके वीडियो अपने आप जुड़ जाते हैं। */
