@@ -232,13 +232,13 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #tov input{width:100%;border:2px solid var(--ink);border-radius:12px;padding:12px;font:600 18px Hind;background:#fff;margin:10px 0}
 #tov .big{font:800 54px Poppins;text-align:center;color:#a3221b}
 #tov .rs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}#tov .rs div{background:var(--card);border:2px solid var(--ink);border-radius:12px;text-align:center;padding:8px;font:800 20px Poppins}#tov .rs small{display:block;font:600 12px Hind}
-#tov .ex{font:600 14px/1.45 Hind;color:var(--mut);margin-top:8px}
+#tov .tex{font:600 14px/1.45 Hind;color:var(--mut);margin-top:8px}
 </style>`);
 const TS=()=>(typeof TESTS!='undefined'&&Array.isArray(TESTS))?TESTS.filter(t=>t&&/^[\w-]+$/.test(t.id)):[];
 const tget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},tset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const tname=()=>String(tget('t_name','')).replace(/[<>"'`&]/g,'').trim().slice(0,30);
 const st=T=>new Date(T.start).getTime();
-const fmtD=T=>{const d=new Date(T.start);return HW[d.getDay()]+', '+d.getDate()+' '+HM[d.getMonth()]+' • '+(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?' AM':' PM')};
+const fmtD=T=>{const d=new Date(st(T)+19800000),h=d.getUTCHours();return HW[d.getUTCDay()]+', '+d.getUTCDate()+' '+HM[d.getUTCMonth()]+' • '+(h%12||12)+':'+String(d.getUTCMinutes()).padStart(2,'0')+(h<12?' AM':' PM')};
 let tcdT=null;
 function homeTests(){const L=TS();let b=document.getElementById('htest');if(!L.length){if(b)b.remove();return}
  if(!b){document.querySelector('#v-home .row').insertAdjacentHTML('afterend','<div id="htest"></div>');b=document.getElementById('htest')}
@@ -261,10 +261,10 @@ function openTest(id){const T=TS().find(x=>x.id==id);if(!T)return;clearInterval(
  const res=tget('t_res_'+T.id,null);if(res)return tResult(T,res);
  const run=tget('t_run_'+T.id,null);if(run&&T.q&&T.q.length&&Date.now()>=st(T))return tRun(T,run);
  const bx=tShell(T.t);const ms=st(T)-Date.now(),ready=ms<=0&&T.q&&T.q.length;
- bx.innerHTML=`<div class="tq" style="font-weight:600">🏆 <b>${esc(T.t)}</b><div class="ex" style="color:var(--ink)">📅 ${fmtD(T)}<br>📝 प्रश्न: ${T.q&&T.q.length?T.q.length:'जल्द'} • ⏱ समय: ${T.mins?T.mins+' मिनट':'जल्द'}<br>✅ सही उत्तर: +1${T.neg?` • ❌ गलत: −${T.neg}`:' • गलत पर कोई कटौती नहीं'}</div></div>
+ bx.innerHTML=`<div class="tq" style="font-weight:600">🏆 <b>${esc(T.t)}</b><div class="tex" style="color:var(--ink)">📅 ${fmtD(T)}<br>📝 प्रश्न: ${T.q&&T.q.length?T.q.length:'जल्द'} • ⏱ समय: ${T.mins?T.mins+' मिनट':'जल्द'}<br>✅ सही उत्तर: +1${T.neg?` • ❌ गलत: −${T.neg}`:' • गलत पर कोई कटौती नहीं'}</div></div>
  <div style="font:700 17px Hind;margin-top:16px">✍️ अपना नाम लिखें</div><input id="tnm" maxlength="30" placeholder="जैसे: राहुल कुमार, लखनऊ" value="${esc(tname()||(user&&user.first_name)||'')}">
  <div id="terr" style="color:#c92a2a;font:600 14px Hind;min-height:18px"></div><button class="btn r" style="width:100%" id="tgo">${ready?'▶️ टेस्ट शुरू करें':'✅ नाम सेव करें'}</button>
- <div class="ex" id="tinfo">${ready?'शुरू करते ही समय चलने लगेगा। बीच में ऐप बंद हो जाए तो दोबारा खोलकर वहीं से जारी रखें।':ms>0?'नाम सेव कर लें। टेस्ट तय समय पर इसी जगह खुलेगा।':'प्रश्न कुछ ही देर में जुड़ रहे हैं, थोड़ी देर बाद ऐप दोबारा खोलें।'}</div>`;
+ <div class="tex" id="tinfo">${ready?'शुरू करते ही समय चलने लगेगा। बीच में ऐप बंद हो जाए तो दोबारा खोलकर वहीं से जारी रखें।':ms>0?'नाम सेव कर लें। टेस्ट तय समय पर इसी जगह खुलेगा।':'प्रश्न कुछ ही देर में जुड़ रहे हैं, थोड़ी देर बाद ऐप दोबारा खोलें।'}</div>`;
  document.getElementById('tgo').onclick=()=>{const n=document.getElementById('tnm').value.replace(/[<>"'`&]/g,'').trim();if(n.length<2){document.getElementById('terr').textContent='कम से कम 2 अक्षर का नाम लिखें';return}
   tset('t_name',n.slice(0,30));hap();if(!(Date.now()>=st(T)&&T.q&&T.q.length)){document.getElementById('terr').style.color='#2b8a3e';document.getElementById('terr').textContent='✅ नाम सेव हो गया: '+tname()+'। तय समय पर यहीं आइए।';return}
   const r={t0:Date.now(),ans:{},cur:0};tset('t_run_'+T.id,r);tRun(T,r)}}
@@ -288,11 +288,11 @@ function tSubmit(T,r,auto){clearInterval(tTick);if(tget('t_res_'+T.id,null))retu
 function tResult(T,res){const bx=tShell(T.t);tT={T};const pct=Math.round(res.ok/res.tot*100);
  const share=`🏆 ${T.t}\n👤 ${res.name}\n✅ मेरा स्कोर: ${res.sc}/${res.tot} (${pct}%)\n\nआप भी दीजिए 👇\nhttps://salientstudy.github.io/?test=${T.id}`;
  bx.innerHTML=`<div class="tq" style="text-align:center"><div style="font:700 16px Hind;color:var(--mut)">👤 ${esc(res.name)}</div><div class="big">${res.sc}/${res.tot}</div><div style="font:700 18px Hind">${pct>=80?'शानदार! 🔥':pct>=60?'बहुत बढ़िया! 👏':pct>=40?'अच्छी कोशिश 👍':'और मेहनत करें 💪'}</div>
- <div class="ex">${esc(T.t)} • ${Math.floor(res.secs/60)} मिनट ${res.secs%60} सेकंड</div></div>
+ <div class="tex">${esc(T.t)} • ${Math.floor(res.secs/60)} मिनट ${res.secs%60} सेकंड</div></div>
  <div class="rs"><div style="color:#2b8a3e">${res.ok}<small>सही</small></div><div style="color:#c92a2a">${res.no}<small>गलत</small></div><div>${res.sk}<small>छोड़े</small></div></div>
  <a class="btn r" style="display:block;text-align:center" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent('https://salientstudy.github.io/?test='+T.id)}&text=${encodeURIComponent(share)}">📤 स्कोर शेयर करें</a>
  <div style="font:700 18px Hind;margin:18px 0 6px">📖 उत्तर और व्याख्या</div>`+
- T.q.map((q,i)=>{const u=res.ans[i];return `<div class="tq" style="margin-bottom:10px;font-size:16px">${i+1}. ${esc(q.q)}${q.o.map((o,k)=>`<div class="to ${k===q.a?'ok':u===k?'no':''}" style="margin-top:6px">${'ABCD'[k]}. ${esc(o)}${k===q.a?' ✔':u===k?' ✘':''}</div>`).join('')}${u==null?'<div class="ex">⚪ आपने यह प्रश्न छोड़ा</div>':''}${q.e?`<div class="ex">💡 ${esc(q.e)}</div>`:''}</div>`}).join('')}
+ T.q.map((q,i)=>{const u=res.ans[i];return `<div class="tq" style="margin-bottom:10px;font-size:16px">${i+1}. ${esc(q.q)}${q.o.map((o,k)=>`<div class="to ${k===q.a?'ok':u===k?'no':''}" style="margin-top:6px">${'ABCD'[k]}. ${esc(o)}${k===q.a?' ✔':u===k?' ✘':''}</div>`).join('')}${u==null?'<div class="tex">⚪ आपने यह प्रश्न छोड़ा</div>':''}${q.e?`<div class="tex">💡 ${esc(q.e)}</div>`:''}</div>`}).join('')}
 function tDeep(){let id='';try{id=new URLSearchParams(location.search).get('test')||''}catch(e){}
  if(!id){try{const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param;if(sp&&/^test-/.test(sp))id=sp.slice(5)}catch(e){}}
  if(id&&/^[\w-]+$/.test(id)&&TS().some(t=>t.id==id))openTest(id)}
