@@ -61,7 +61,7 @@ function renderTopics(){document.getElementById('tp').innerHTML='';
  TOPICS.map(x=>`<a href="#" data-t="${esc(x.id)}"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px;background:${esc(x.c)};border-bottom:2px solid #1d1d1d">${esc(x.e)}</div><div>${esc(x.t)}<small>${x.parts.length} भाग • ${esc(x.s)}</small></div></a>`).join('')+
  `<a href="#" style="border-style:dashed;opacity:.65" data-act="none"><div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:48px;border-bottom:2px dashed #1d1d1d">➕</div><div>नए विषय<small>जल्द आ रहे हैं</small></div></a>`;
  document.querySelectorAll('#ser a[data-t]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();if(a.dataset.t=='ca')return go('arc');openTopic(TOPICS.find(x=>x.id==a.dataset.t))})}
-function openTopic(T){document.getElementById('ser').style.display='none';
+function openTopic(T){if(T&&T.type=='course')return openCourse(T);document.getElementById('ser').style.display='none';
  document.getElementById('tp').innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">${esc(T.e)} ${esc(T.t)}</div>`+T.parts.map((p,k)=>`<div class="qbox" style="margin-bottom:14px"><div style="font:700 19px Hind">${esc(p.t)}</div><div class="qn" style="margin:4px 0 10px">${esc(p.s)}</div>
  ${p.yt?`<div class="vid" style="max-height:52vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(p.yt)}?playsinline=1&rel=0" allowfullscreen></iframe></div>`:`<div class="streak" style="margin:0 0 10px">🎬 <div>वीडियो जल्द जुड़ेगा</div></div>`}
  ${(()=>{const hq=Array.isArray(p.quiz)&&p.quiz.length,B=[];if(p.pdf)B.push(`<a class="btn" href="${pdfp(p.pdf)}" target="_blank" rel="noopener" data-act="pdf">📄 नोट्स PDF</a>`);if(p.fs)B.push(`<a class="btn" style="background:#fff3c4" href="${pdfp(p.fs)}" target="_blank" rel="noopener" data-act="pdf">📋 फ़ैक्ट शीट</a>`);if(hq)B.push(`<button class="btn r" data-k="${k}">🎯 क्विज़ (${p.quiz.length})</button>`);if(!B.length)return'';if(B.length==3)B[2]=B[2].replace('class="btn r"','class="btn r" style="grid-column:1/-1"');return `<div class="row"${B.length==1?' style="grid-template-columns:1fr"':''}>${B.join('')}</div>`})()}</div>`).join('');
@@ -145,8 +145,55 @@ Promise.all([getJ('videos.json'),getJ('playlists.json')]).then(([v,p])=>{
  if(Array.isArray(v))v.forEach(x=>{if(x&&ytid(String(x.id))&&typeof x.t=='string')VIDS[x.id]={t:x.t,d:/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:''}});
  if(!Array.isArray(p))return;
  p.forEach(x=>{if(!x||typeof x.t!='string'||!Array.isArray(x.v))return;const v=x.v.filter(y=>typeof y=='string'&&ytid(y));if(!v.length)return;const q={t:x.t.slice(0,80),v};
-  if(/current affairs|करंट|समाचार/i.test(q.t))return;if(/modern history|आधुनिक/i.test(q.t)){MHPL=q;mergeMH(q)}else PLS.push(q)});
- if(!PLS.length&&!MHPL)return;if(!document.getElementById('tp').innerHTML)renderTopics();homeNew()});
+  if(/current affairs|करंट|समाचार/i.test(q.t))return;const cr=COURSES().find(T=>(T.match&&new RegExp(T.match,'i').test(q.t)));if(cr){mergeCourse(cr,q);return}if(/modern history|आधुनिक/i.test(q.t)){MHPL=q;mergeMH(q)}else PLS.push(q)});
+ homeCourses();if(!PLS.length&&!MHPL)return;if(!document.getElementById('tp').innerHTML)renderTopics();homeNew()});
+/* ===== कोर्स (जैसे RO/ARO मेन्स 2026): सिलेबस • वीडियो • उत्तर लेखन PDF =====
+   data फ़ाइल के TOPICS में {id, type:'course', t, s, e, c, syllabus:'pdf/…pdf', parts:[{t, yt, pdf}]}
+   YouTube पर उसी नाम (या RO MAINS) की प्लेलिस्ट हो तो उसके वीडियो अपने आप जुड़ जाते हैं। */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.crs{border:2px solid var(--ink);border-radius:20px;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:4px 4px 0 rgba(0,0,0,.15);position:relative}
+.crs .in{padding:16px 16px 14px;position:relative}
+.crs .tag{display:inline-block;background:#ffd166;color:#1d1d1d;font:800 12px Poppins;border-radius:20px;padding:3px 10px;margin-bottom:6px}
+.crs h3{font:700 24px/1.2 Hind;margin:0}.crs p{font:600 14px Hind;opacity:.9;margin:4px 0 0}
+.crs .em{position:absolute;right:12px;top:8px;font-size:58px;opacity:.9}
+.crs .cnt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.crs .cnt span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:3px 9px;font:700 12px Hind}
+a.crs{display:block;text-decoration:none;margin:0 0 14px}
+.ctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.ctabs button{border:2px solid var(--ink);border-radius:14px;background:var(--card);padding:10px 4px;font:700 15px Hind;color:var(--ink)}
+.ctabs button.on{background:var(--ink);color:#fff}
+.ch{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:12px;margin-bottom:14px;box-shadow:3px 3px 0 rgba(0,0,0,.1)}
+.ch .nt{font:700 17px/1.3 Hind;margin-bottom:8px}.ch .nt small{display:block;font:600 13px Hind;color:var(--mut)}
+.ch .no{display:inline-block;background:var(--red);color:#fff;font:800 12px Poppins;border-radius:8px;padding:2px 8px;margin-right:6px}
+.cempty{text-align:center;padding:26px 12px;border:2px dashed #cbbd9f;border-radius:16px;font:700 16px Hind;color:var(--mut)}
+</style>`);
+const COURSES=()=>TOPICS.filter(x=>x&&x.type=='course');
+function courseCard(T,big){const n=T.parts.filter(p=>p.yt).length,m=T.parts.filter(p=>p.pdf).length,g=[T.c||'#5f3dc4',T.c2||'#26145e'];
+ return `<a href="#" class="crs" data-course="${esc(T.id)}" style="--g1:${esc(g[0])};--g2:${esc(g[1])}"><div class="em">${esc(T.e||'📝')}</div><div class="in"><span class="tag">${big?'🔥 नया कोर्स':'कोर्स'}</span><h3>${esc(T.t)}</h3><p>${esc(T.s||'')}</p><div class="cnt"><span>📋 सिलेबस</span><span>🎬 ${n} वीडियो</span><span>✍️ ${m} उत्तर लेखन PDF</span></div></div></a>`}
+function bindCourses(root){root.querySelectorAll('a[data-course]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openCourse(TOPICS.find(x=>x.id==a.dataset.course))})}
+function openCourse(T,tab){if(!T)return;go('ser');document.getElementById('ser').style.display='none';const _sc=document.getElementById('scourse');if(_sc)_sc.innerHTML='';tab=tab||'vid';
+ const P=T.parts,el=document.getElementById('tp');
+ const vids=P.map((p,i)=>`<div class="ch"><div class="nt"><span class="no">${String(i+1).padStart(2,'0')}</span>${esc(p.t)}${p.s?`<small>${esc(p.s)}</small>`:''}</div>${p.yt?`<div class="vid" style="max-height:58vh"><iframe src="https://www.youtube-nocookie.com/embed/${ytid(p.yt)}?playsinline=1&rel=0" loading="lazy" allowfullscreen></iframe></div>`:`<div class="streak" style="margin:0 0 8px">🎬 <div>वीडियो जल्द जुड़ेगा</div></div>`}${p.pdf?`<a class="btn r" style="display:block;text-align:center;margin-top:10px" href="${pdfp(p.pdf)}" target="_blank" rel="noopener" data-act="pdf">✍️ इस चैप्टर के प्रश्न-उत्तर (PDF)</a>`:''}</div>`).join('')||`<div class="cempty">🎬 पहला वीडियो जल्द आ रहा है</div>`;
+ const pdfs=P.filter(p=>p.pdf).map(p=>`<a class="vrow" style="text-decoration:none;color:inherit" href="${pdfp(p.pdf)}" target="_blank" rel="noopener" data-act="pdf"><div class="th" style="width:58px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:28px">✍️</div><div style="flex:1"><b>${esc(p.t)}</b><small>उत्तर लेखन • प्रश्न + मॉडल उत्तर • PDF</small></div></a>`).join('')||`<div class="cempty">✍️ उत्तर लेखन PDF जल्द आ रही हैं</div>`;
+ const syl=T.syllabus?`<div class="ch"><div class="nt">📋 पूरा सिलेबस<small>परीक्षा का पाठ्यक्रम • PDF</small></div><a class="btn r" style="display:block;text-align:center" href="${pdfp(T.syllabus)}" target="_blank" rel="noopener" data-act="pdf">📄 सिलेबस खोलें</a></div>`:`<div class="cempty">📋 सिलेबस जल्द जुड़ेगा</div>`;
+ el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button>${courseCard(T,1).replace('<a href="#" class="crs"','<div class="crs"').replace(/<\/a>$/,'</div>')}
+ <div class="ctabs"><button data-ct="syl">📋 सिलेबस</button><button data-ct="vid">🎬 वीडियो</button><button data-ct="pdf">✍️ PDF</button></div><div id="cbody"></div>`;
+ const body=document.getElementById('cbody'),show=t=>{body.innerHTML=t=='syl'?syl:t=='pdf'?pdfs:vids;el.querySelectorAll('[data-ct]').forEach(b=>b.classList.toggle('on',b.dataset.ct==t))};
+ el.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{hap();show(b.dataset.ct)});show(tab);
+ document.getElementById('tback').onclick=()=>{hap();renderTopics()}}
+function homeCourses(){const C=COURSES();let b=document.getElementById('hcourse');
+ if(!C.length){if(b)b.remove();return}
+ if(!b){document.querySelector('#v-home .row').insertAdjacentHTML('afterend','<div id="hcourse" style="margin-top:14px"></div>');b=document.getElementById('hcourse')}
+ b.innerHTML=C.map(T=>courseCard(T,1)).join('');bindCourses(b)}
+const _rt2=renderTopics;
+renderTopics=function(){_rt2();const S=document.getElementById('ser');COURSES().forEach(T=>{const a=S.querySelector(`a[data-t="${T.id}"]`);if(a)a.remove()});
+ const C=COURSES();if(C.length){S.insertAdjacentHTML('beforebegin','<div id="scourse"></div>');const old=document.querySelectorAll('#scourse');old.forEach((x,i)=>{if(i<old.length-1)x.remove()});const sc=document.getElementById('scourse');sc.innerHTML=C.map(T=>courseCard(T)).join('');bindCourses(sc)}};
+const _op=openTopic;
+openTopic=function(T){const sc=document.getElementById('scourse');if(sc)sc.innerHTML='';return _op(T)};
+function mergeCourse(T,p){const num=x=>+((x.t.match(/(?:चैप्टर|भाग|Chapter|Part)\s*(\d+)/i)||[])[1]||0);
+ p.v.forEach((v,i)=>{if(T.parts.some(x=>x.yt==v))return;const t=vt(v),m=t.match(/(?:Chapter|Part|चैप्टर|भाग)\s*(\d+)/i),n=m?+m[1]:i+1;
+  const q=T.parts.find(x=>num(x)==n);if(q){if(!q.yt)q.yt=v}else T.parts.push({t:'चैप्टर '+n+': '+(t.split('|')[0].trim()||'वीडियो'),yt:v})});
+ T.parts.sort((a,b)=>(num(a)||999)-(num(b)||999))}
+homeCourses();
 /* ===== इंस्टॉल (PWA) ===== */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 let dp=null;const ib=document.getElementById('inst');const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
