@@ -208,6 +208,114 @@ function mergeCourse(T,p){const num=x=>+((x.t.match(/(?:चैप्टर|भ�
   const q=T.parts.find(x=>num(x)==n);if(q){if(!q.yt)q.yt=v}else T.parts.push({t:'चैप्टर '+n+': '+(t.split('|')[0].trim()||'वीडियो'),yt:v})});
  T.parts.sort((a,b)=>(num(a)||999)-(num(b)||999))}
 homeCourses();
+/* ===== टेस्ट (जैसे नवंबर करंट अफेयर्स टेस्ट) =====
+   data फ़ाइल में: const TESTS=[{id:'nov2026', t:'नाम', s:'विवरण', start:'2026-12-20T10:00:00+05:30', mins:30, neg:0, q:[{q,o:[4],a,e}]}]
+   सीधा लिंक: https://salientstudy.github.io/?test=nov2026  (Telegram: t.me/SalientstudyBot/app?startapp=test-nov2026) */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.tcard{display:block;text-decoration:none;color:#fff;border:2px solid var(--ink);border-radius:20px;overflow:hidden;margin:14px 0;background:linear-gradient(135deg,#e8590c,#a3221b 60%,#5c0f0a);box-shadow:4px 4px 0 rgba(0,0,0,.15);position:relative}
+.tcard .in{padding:16px}.tcard .tg{display:inline-block;background:#ffd166;color:#1d1d1d;font:800 12px Poppins;border-radius:20px;padding:3px 10px}
+.tcard h3{font:700 22px/1.25 Hind;margin:8px 0 2px}.tcard p{font:600 14px Hind;opacity:.92;margin:0}
+.tcard .cd{display:flex;gap:8px;margin-top:12px}.tcard .cd div{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:12px;text-align:center;padding:6px 0;font:800 22px Poppins}
+.tcard .cd small{display:block;font:600 11px Hind;opacity:.9}.tcard .go{margin-top:12px;background:#fff;color:#a3221b;border-radius:12px;text-align:center;padding:10px;font:700 17px Hind}
+.tcard .em{position:absolute;right:12px;top:6px;font-size:54px}
+#tov{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:0 0 30px}
+#tov .tb{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px}
+#tov .tb b{flex:1;font:700 16px/1.2 Hind}#tov .tb .tm{font:800 18px Poppins;background:#a3221b;border-radius:10px;padding:4px 10px}
+#tov .tb button{background:none;border:0;color:#fff;font-size:24px}
+#tov .bx{max-width:560px;margin:0 auto;padding:16px}
+#tov .pal{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}#tov .pal button{width:36px;height:36px;border-radius:10px;border:2px solid var(--ink);background:var(--card);font:800 13px Poppins}
+#tov .pal button.an{background:#1864ab;color:#fff}#tov .pal button.cu{outline:3px solid #e8590c}
+#tov .tq{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:14px;font:700 18px/1.45 Hind;box-shadow:3px 3px 0 rgba(0,0,0,.1)}
+#tov .to{display:block;width:100%;text-align:left;margin-top:10px;border:2px solid var(--ink);border-radius:14px;background:var(--card);padding:12px;font:600 16px/1.35 Hind}
+#tov .to.sel{background:#1864ab;color:#fff}#tov .to.ok{background:#2b8a3e;color:#fff}#tov .to.no{background:#c92a2a;color:#fff}
+#tov .nv2{display:flex;gap:10px;margin-top:16px}#tov .nv2 button{flex:1}
+#tov input{width:100%;border:2px solid var(--ink);border-radius:12px;padding:12px;font:600 18px Hind;background:#fff;margin:10px 0}
+#tov .big{font:800 54px Poppins;text-align:center;color:#a3221b}
+#tov .rs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}#tov .rs div{background:var(--card);border:2px solid var(--ink);border-radius:12px;text-align:center;padding:8px;font:800 20px Poppins}#tov .rs small{display:block;font:600 12px Hind}
+#tov .ex{font:600 14px/1.45 Hind;color:var(--mut);margin-top:8px}
+</style>`);
+const TS=()=>(typeof TESTS!='undefined'&&Array.isArray(TESTS))?TESTS.filter(t=>t&&/^[\w-]+$/.test(t.id)):[];
+const tget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},tset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const tname=()=>String(tget('t_name','')).replace(/[<>"'`&]/g,'').trim().slice(0,30);
+const st=T=>new Date(T.start).getTime();
+const fmtD=T=>{const d=new Date(T.start);return HW[d.getDay()]+', '+d.getDate()+' '+HM[d.getMonth()]+' • '+(d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(d.getHours()<12?' AM':' PM')};
+let tcdT=null;
+function homeTests(){const L=TS();let b=document.getElementById('htest');if(!L.length){if(b)b.remove();return}
+ if(!b){document.querySelector('#v-home .row').insertAdjacentHTML('afterend','<div id="htest"></div>');b=document.getElementById('htest')}
+ const draw=()=>{const now=Date.now();b.innerHTML=L.map(T=>{const ms=st(T)-now,done=tget('t_res_'+T.id,null);let mid;
+  if(ms>0){const s=Math.floor(ms/1000),D2=Math.floor(s/86400),H=Math.floor(s%86400/3600),M=Math.floor(s%3600/60),S=s%60;
+   mid=`<div class="cd"><div>${D2}<small>दिन</small></div><div>${H}<small>घंटे</small></div><div>${M}<small>मिनट</small></div><div>${S}<small>सेकंड</small></div></div><div class="go">🔔 नाम दर्ज करें • टेस्ट ${fmtD(T)} पर खुलेगा</div>`}
+  else if(!T.q||!T.q.length)mid=`<div class="go">⏳ प्रश्न कुछ ही देर में जुड़ रहे हैं</div>`;
+  else mid=done?`<div class="go">✅ आपका स्कोर: ${done.sc}/${done.tot} • परिणाम देखें</div>`:`<div class="go">▶️ टेस्ट शुरू करें • ${T.q.length} प्रश्न • ${T.mins} मिनट</div>`;
+  return `<a href="#" class="tcard" data-test="${esc(T.id)}"><div class="em">🏆</div><div class="in"><span class="tg">${ms>0?'📢 जल्द':done?'✅ दिया':'🔴 LIVE'}</span><h3>${esc(T.t)}</h3><p>${esc(T.s||'')} • ${fmtD(T)}</p>${mid}</div></a>`}).join('');
+  b.querySelectorAll('[data-test]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openTest(a.dataset.test)})};
+ draw();clearInterval(tcdT);tcdT=setInterval(()=>{if(!document.hidden&&document.getElementById('v-home').classList.contains('on')&&!document.getElementById('tov'))draw()},1000)}
+let tT=null,tTick=null;
+const tAsk=(m,f)=>{try{if(tg&&tg.showConfirm&&tg.initData)return tg.showConfirm(m,ok=>{if(ok)f()})}catch(e){}if(confirm(m))f()};
+const tSay=m=>{try{if(tg&&tg.showAlert&&tg.initData)return tg.showAlert(m)}catch(e){}alert(m)};
+function tClose(){clearInterval(tTick);const o=document.getElementById('tov');if(o)o.remove();homeTests();try{history.replaceState(null,'',location.pathname)}catch(e){}}
+function tShell(title,tm){let o=document.getElementById('tov');if(!o){document.body.insertAdjacentHTML('beforeend','<div id="tov"></div>');o=document.getElementById('tov')}
+ o.innerHTML=`<div class="tb"><button id="tx">✕</button><b>${esc(title)}</b>${tm?`<span class="tm" id="ttm"></span>`:''}</div><div class="bx" id="tbx"></div>`;
+ document.getElementById('tx').onclick=()=>{if(tT&&tT.run)return tAsk('टेस्ट बीच में बंद करें? आपके उत्तर सेव रहेंगे, समय चलता रहेगा।',tClose);tClose()};return document.getElementById('tbx')}
+function openTest(id){const T=TS().find(x=>x.id==id);if(!T)return;clearInterval(tTick);tT={T};
+ const res=tget('t_res_'+T.id,null);if(res)return tResult(T,res);
+ const run=tget('t_run_'+T.id,null);if(run&&T.q&&T.q.length&&Date.now()>=st(T))return tRun(T,run);
+ const bx=tShell(T.t);const ms=st(T)-Date.now(),ready=ms<=0&&T.q&&T.q.length;
+ bx.innerHTML=`<div class="tq" style="font-weight:600">🏆 <b>${esc(T.t)}</b><div class="ex" style="color:var(--ink)">📅 ${fmtD(T)}<br>📝 प्रश्न: ${T.q&&T.q.length?T.q.length:'जल्द'} • ⏱ समय: ${T.mins?T.mins+' मिनट':'जल्द'}<br>✅ सही उत्तर: +1${T.neg?` • ❌ गलत: −${T.neg}`:' • गलत पर कोई कटौती नहीं'}</div></div>
+ <div style="font:700 17px Hind;margin-top:16px">✍️ अपना नाम लिखें</div><input id="tnm" maxlength="30" placeholder="जैसे: राहुल कुमार, लखनऊ" value="${esc(tname()||(user&&user.first_name)||'')}">
+ <div id="terr" style="color:#c92a2a;font:600 14px Hind;min-height:18px"></div><button class="btn r" style="width:100%" id="tgo">${ready?'▶️ टेस्ट शुरू करें':'✅ नाम सेव करें'}</button>
+ <div class="ex" id="tinfo">${ready?'शुरू करते ही समय चलने लगेगा। बीच में ऐप बंद हो जाए तो दोबारा खोलकर वहीं से जारी रखें।':ms>0?'नाम सेव कर लें। टेस्ट तय समय पर इसी जगह खुलेगा।':'प्रश्न कुछ ही देर में जुड़ रहे हैं, थोड़ी देर बाद ऐप दोबारा खोलें।'}</div>`;
+ document.getElementById('tgo').onclick=()=>{const n=document.getElementById('tnm').value.replace(/[<>"'`&]/g,'').trim();if(n.length<2){document.getElementById('terr').textContent='कम से कम 2 अक्षर का नाम लिखें';return}
+  tset('t_name',n.slice(0,30));hap();if(!(Date.now()>=st(T)&&T.q&&T.q.length)){document.getElementById('terr').style.color='#2b8a3e';document.getElementById('terr').textContent='✅ नाम सेव हो गया: '+tname()+'। तय समय पर यहीं आइए।';return}
+  const r={t0:Date.now(),ans:{},cur:0};tset('t_run_'+T.id,r);tRun(T,r)}}
+function tRun(T,r){const bx=tShell(T.t,1);tT={T,run:r};const end=r.t0+T.mins*60000;
+ const tick=()=>{const l=Math.max(0,end-Date.now()),m=Math.floor(l/60000),s=Math.floor(l%60000/1000),e=document.getElementById('ttm');if(e)e.textContent=m+':'+String(s).padStart(2,'0');if(l<=0)tSubmit(T,r,1)};
+ const draw=()=>{const i=r.cur,q=T.q[i];
+  bx.innerHTML=`<div style="font:700 14px Hind;color:var(--mut)">👤 ${esc(tname())} • प्रश्न ${i+1}/${T.q.length} • उत्तर दिए: ${Object.keys(r.ans).length}</div>
+  <div class="pal">${T.q.map((_,k)=>`<button data-k="${k}" class="${r.ans[k]!=null?'an':''} ${k==i?'cu':''}">${k+1}</button>`).join('')}</div>
+  <div class="tq">${i+1}. ${esc(q.q)}</div>${q.o.map((o,k)=>`<button class="to ${r.ans[i]===k?'sel':''}" data-o="${k}"><b>${'ABCD'[k]}.</b> ${esc(o)}</button>`).join('')}
+  <div class="nv2"><button class="btn" id="tp" ${i?'':'disabled'}>← पिछला</button>${i<T.q.length-1?`<button class="btn r" id="tn">अगला →</button>`:`<button class="btn r" id="ts">✅ जमा करें</button>`}</div>
+  ${r.ans[i]!=null?`<button class="btn" style="width:100%;margin-top:10px" id="tcl">उत्तर हटाएँ</button>`:''}<button class="btn" style="width:100%;margin-top:10px;background:#ffd166" id="ts2">✅ टेस्ट जमा करें</button>`;
+  bx.querySelectorAll('.pal button').forEach(b=>b.onclick=()=>{r.cur=+b.dataset.k;tset('t_run_'+T.id,r);draw()});
+  bx.querySelectorAll('.to').forEach(b=>b.onclick=()=>{hap();r.ans[i]=+b.dataset.o;tset('t_run_'+T.id,r);draw()});
+  const g=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
+  g('tp',()=>{r.cur--;tset('t_run_'+T.id,r);draw()});g('tn',()=>{r.cur++;tset('t_run_'+T.id,r);draw();scrollTo(0,0)});g('tcl',()=>{delete r.ans[i];tset('t_run_'+T.id,r);draw()});
+  const sub=()=>{const left=T.q.length-Object.keys(r.ans).length;tAsk(left?`अभी ${left} प्रश्न छूटे हैं। फिर भी जमा करें?`:'टेस्ट जमा करें?',()=>tSubmit(T,r))};g('ts',sub);g('ts2',sub)};
+ draw();tick();clearInterval(tTick);tTick=setInterval(tick,1000)}
+function tSubmit(T,r,auto){clearInterval(tTick);if(tget('t_res_'+T.id,null))return;let sc=0,ok=0,no=0;T.q.forEach((q,i)=>{if(r.ans[i]==null)return;if(r.ans[i]===q.a){ok++;sc+=1}else{no++;sc-=(T.neg||0)}});
+ const res={sc:Math.round(sc*100)/100,tot:T.q.length,ok,no,sk:T.q.length-ok-no,ans:r.ans,name:tname(),secs:Math.min(T.mins*60,Math.round((Date.now()-r.t0)/1000)),at:Date.now()};
+ tset('t_res_'+T.id,res);try{localStorage.removeItem('t_run_'+T.id)}catch(e){}if(auto)tSay('⏱ समय पूरा! आपका टेस्ट अपने आप जमा हो गया।');if(res.ok/res.tot>=.7)confetti();tResult(T,res)}
+function tResult(T,res){const bx=tShell(T.t);tT={T};const pct=Math.round(res.ok/res.tot*100);
+ const share=`🏆 ${T.t}\n👤 ${res.name}\n✅ मेरा स्कोर: ${res.sc}/${res.tot} (${pct}%)\n\nआप भी दीजिए 👇\nhttps://salientstudy.github.io/?test=${T.id}`;
+ bx.innerHTML=`<div class="tq" style="text-align:center"><div style="font:700 16px Hind;color:var(--mut)">👤 ${esc(res.name)}</div><div class="big">${res.sc}/${res.tot}</div><div style="font:700 18px Hind">${pct>=80?'शानदार! 🔥':pct>=60?'बहुत बढ़िया! 👏':pct>=40?'अच्छी कोशिश 👍':'और मेहनत करें 💪'}</div>
+ <div class="ex">${esc(T.t)} • ${Math.floor(res.secs/60)} मिनट ${res.secs%60} सेकंड</div></div>
+ <div class="rs"><div style="color:#2b8a3e">${res.ok}<small>सही</small></div><div style="color:#c92a2a">${res.no}<small>गलत</small></div><div>${res.sk}<small>छोड़े</small></div></div>
+ <a class="btn r" style="display:block;text-align:center" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent('https://salientstudy.github.io/?test='+T.id)}&text=${encodeURIComponent(share)}">📤 स्कोर शेयर करें</a>
+ <div style="font:700 18px Hind;margin:18px 0 6px">📖 उत्तर और व्याख्या</div>`+
+ T.q.map((q,i)=>{const u=res.ans[i];return `<div class="tq" style="margin-bottom:10px;font-size:16px">${i+1}. ${esc(q.q)}${q.o.map((o,k)=>`<div class="to ${k===q.a?'ok':u===k?'no':''}" style="margin-top:6px">${'ABCD'[k]}. ${esc(o)}${k===q.a?' ✔':u===k?' ✘':''}</div>`).join('')}${u==null?'<div class="ex">⚪ आपने यह प्रश्न छोड़ा</div>':''}${q.e?`<div class="ex">💡 ${esc(q.e)}</div>`:''}</div>`}).join('')}
+function tDeep(){let id='';try{id=new URLSearchParams(location.search).get('test')||''}catch(e){}
+ if(!id){try{const sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param;if(sp&&/^test-/.test(sp))id=sp.slice(5)}catch(e){}}
+ if(id&&/^[\w-]+$/.test(id)&&TS().some(t=>t.id==id))openTest(id)}
+homeTests();tDeep();
+/* ===== टेस्ट सेक्शन: फ़ोल्डर (जैसे करंट अफेयर्स टेस्ट) → टेस्ट =====
+   data फ़ाइल में: const TEST_FOLDERS=[{id:'ca', t:'करंट अफेयर्स टेस्ट', s:'विवरण', e:'📰'}]; हर टेस्ट में folder:'ca' */
+const TF=()=>{const F=(typeof TEST_FOLDERS!='undefined'&&Array.isArray(TEST_FOLDERS))?TEST_FOLDERS.filter(f=>f&&/^[\w-]+$/.test(f.id)):[];return F.length?F:[{id:'ca',t:'करंट अफेयर्स टेस्ट',s:'हर महीने का करंट अफेयर्स टेस्ट',e:'📰'}]};
+const tStatus=T=>{const res=tget('t_res_'+T.id,null);if(res)return `✅ आपका स्कोर ${res.sc}/${res.tot}`;if(Date.now()<st(T))return '📢 '+fmtD(T);if(!T.q||!T.q.length)return '⏳ प्रश्न जल्द';return `🔴 LIVE • ${T.q.length} प्रश्न • ${T.mins} मिनट`};
+function testSecCard(){const n=TS().length;return `<a href="#" class="crs" id="tsec" style="--g1:#e8590c;--g2:#7a2b02"><div class="em">🏆</div><div class="in"><span class="tag">टेस्ट सेक्शन</span><h3>टेस्ट</h3><p>नाम डालकर टेस्ट दें • स्कोर + व्याख्या</p><div class="cnt">${TF().map(f=>`<span>${esc(f.e||'📁')} ${esc(f.t)}</span>`).join('')}<span>📝 ${n} टेस्ट</span></div></div></a>`}
+function openTestSec(fid){go('ser');document.getElementById('ser').style.display='none';const sc=document.getElementById('scourse');if(sc)sc.innerHTML='';
+ const el=document.getElementById('tp'),F=TF();
+ if(!fid){el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← सभी विषय</button><div class="h">🏆 टेस्ट <small>फ़ोल्डर चुनें</small></div>`+
+  F.map(f=>{const L=TS().filter(t=>(t.folder||'ca')==f.id);return `<a href="#" class="vrow" style="text-decoration:none;color:inherit" data-tf="${esc(f.id)}"><div class="th" style="width:64px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(150deg,#e8590c,#7a2b02)">${esc(f.e||'📁')}</div><div style="flex:1"><b>${esc(f.t)}</b><small>${esc(f.s||'')} • ${L.length} टेस्ट</small></div><span style="font-size:22px">›</span></a>`}).join('');
+  el.querySelectorAll('[data-tf]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openTestSec(a.dataset.tf)});document.getElementById('tback').onclick=()=>{hap();renderTopics()};return}
+ const f=F.find(x=>x.id==fid)||F[0],L=TS().filter(t=>(t.folder||'ca')==f.id).sort((a,b)=>st(b)-st(a));
+ el.innerHTML=`<button class="btn" style="margin-bottom:12px" id="tback">← टेस्ट</button><div class="h">${esc(f.e||'📁')} ${esc(f.t)} <small>${L.length} टेस्ट</small></div>`+
+  (L.map(T=>`<a href="#" class="vrow" style="text-decoration:none;color:inherit" data-tid="${esc(T.id)}"><div class="th" style="width:64px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:30px;background:linear-gradient(150deg,#a3221b,#1d1d1d)">🏆</div><div style="flex:1"><b>${esc(T.t)}</b><small>${tStatus(T)}</small></div><span style="font-size:22px">›</span></a>`).join('')||'<div class="cempty">📝 पहला टेस्ट जल्द आ रहा है</div>');
+ el.querySelectorAll('[data-tid]').forEach(a=>a.onclick=e=>{e.preventDefault();hap();openTest(a.dataset.tid)});document.getElementById('tback').onclick=()=>{hap();openTestSec()}}
+const _rt3=renderTopics;
+renderTopics=function(){_rt3();let sc=document.getElementById('scourse');if(!sc){document.getElementById('ser').insertAdjacentHTML('beforebegin','<div id="scourse"></div>');sc=document.getElementById('scourse')}
+ sc.insertAdjacentHTML('afterbegin',testSecCard());document.getElementById('tsec').onclick=e=>{e.preventDefault();hap();openTestSec()}};
+if(!document.getElementById('tp').innerHTML)renderTopics();
+
 /* ===== इंस्टॉल (PWA) ===== */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 let dp=null;const ib=document.getElementById('inst');const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
